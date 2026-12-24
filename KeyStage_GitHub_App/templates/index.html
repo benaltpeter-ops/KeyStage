@@ -1,0 +1,120 @@
+<!doctype html><html lang="de" class="{{ 'overlay' if overlay else '' }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KeyStage</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#09090e;color:#eee;font-family:Segoe UI,Arial}
+html.overlay,.overlay body{background:transparent;width:100%;height:100%;overflow:hidden}
+.shell{max-width:1400px;margin:auto;padding:16px}.head{display:flex;justify-content:space-between;margin-bottom:12px}.brand{font-weight:800;letter-spacing:1px}.brand span{color:#c58cff}
+.panel{background:#191622;border:1px solid #393044;border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px;color:#bbb}
+.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end}.controls label{display:block;color:#bfb5ce;font-size:11px;margin-bottom:5px}
+.controls select,.controls input,.controls button{background:#292333;color:#fff;border:1px solid #58476a;border-radius:6px;padding:7px;height:34px}
+#msg{margin-top:8px;min-height:16px}
+.fit{position:relative;width:100%;aspect-ratio:16/5;overflow:hidden}
+.overlay .shell{max-width:none;padding:0}.overlay .head,.overlay .panel{display:none}.overlay .fit{width:100vw;height:100vh;aspect-ratio:auto}
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:500px;margin:-250px 0 0 -800px;--rgb:#bd83ef}
+.deskmat{position:absolute;inset:14px;border-radius:14px;overflow:hidden;box-shadow:0 8px 14px #0009,inset 0 0 0 1px #ffffff18;background:#0b0b10}
+.deskmat img{position:absolute;inset:0;width:100%;height:100%;display:none}
+.deskmat:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px #ffffff14}
+.keyboard{position:absolute;left:80px;top:74px;width:962px;height:352px;padding:12px 16px;border-radius:14px;background:linear-gradient(145deg,#e4dfec,#777181 5%,#292633 11%,#494454 90%,#17151e);box-shadow:0 14px 22px #000b,0 0 26px #b97cff48,inset 0 2px 3px #fff9}
+.kbtop{height:18px;color:#ddd5eb;font-size:10px;letter-spacing:1.2px;display:flex;justify-content:space-between}
+.keys{position:relative;width:930px;height:310px}
+.key{position:absolute;height:55px;border-radius:7px;background:linear-gradient(145deg,#fff,#d5d0df 65%,#aaa4b5);border:1px solid #ffffffb8;box-shadow:0 5px 0 #777184,0 6px 7px #0008,inset 0 1px 2px #fff,0 0 8px var(--rgb);display:flex;align-items:center;justify-content:center;color:#3f394a;font-weight:700;font-size:17px;text-shadow:0 1px #fff;transition:transform .05s,box-shadow .12s}
+.key.small{font-size:13px}
+.key:after{content:"";position:absolute;left:5px;right:5px;bottom:3px;height:3px;border-radius:4px;background:var(--rgb);opacity:.7;box-shadow:0 0 7px var(--rgb)}
+.key.active{transform:translateY(5px);background:linear-gradient(145deg,#fff,var(--rgb) 70%);color:#24103a;box-shadow:0 0 22px 4px var(--rgb),0 1px 0 #69348e}
+.mouse{position:absolute;left:1244px;top:154px;width:116px;height:192px;will-change:transform}
+.mouse svg{display:block;overflow:visible;filter:drop-shadow(0 11px 10px #000c)}
+.mouse .part{transition:fill .06s,filter .06s}
+.mouse .part.down{fill:var(--rgb);filter:drop-shadow(0 0 7px var(--rgb))}
+.glow{fill:var(--rgb);stroke:var(--rgb)}
+.status{position:absolute;left:36px;bottom:24px;font-size:10px;letter-spacing:1px;color:#bfb5ce;text-shadow:0 1px 3px #000}
+</style></head>
+<body><div class="shell">
+<div class="head"><div><div class="brand">KEY<span>STAGE</span> · HANDCAM</div><small style="color:#aaa">Live-Eingabe</small></div><small style="color:#aaa">NO WEBCAM</small></div>
+{% if not overlay %}<div class="panel"><div class="controls">
+<div><label for="rgb">RGB</label><select id="rgb"><option value="soft">Dezent dauerhaft</option><option value="purple">Lila</option><option value="ice">Eisblau</option><option value="rainbow">Regenbogen</option><option value="off">Aus</option></select></div>
+<div><label for="mat">Deskmat-Farbe</label><input id="mat" type="color"></div>
+<div><label for="padFile">Mousepad-Bild (max. 10 MB)</label><input id="padFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div><label for="fit">Bild anpassen</label><select id="fit"><option value="contain">Ganz zeigen</option><option value="cover">Füllen (Ränder beschnitten)</option></select></div>
+<div><label for="dim">Bildhelligkeit</label><input id="dim" type="range" min="20" max="100"></div>
+<div><label for="sens">Mausweg</label><input id="sens" type="range" min="20" max="300"></div>
+<div><label for="move">Maus bewegen</label><input id="move" type="checkbox"></div>
+<button id="remove" type="button">Bild entfernen</button>
+</div><div id="msg" role="status"></div></div>{% endif %}
+<div class="fit" id="fitBox"><div class="stage" id="stage">
+<div class="deskmat" id="deskmat"><img id="padImage" alt=""></div>
+<div class="keyboard" id="keyboard"><div class="kbtop"><span>MECHANICAL KEYBOARD</span><span>RGB</span></div><div class="keys" id="keys"></div></div>
+<div class="mouse" id="mouse"><svg width="116" height="192" viewBox="0 0 116 192">
+<defs><linearGradient id="body" x1="0" y1="0" x2="1" y2=".12"><stop offset="0" stop-color="#777381"/><stop offset=".14" stop-color="#d6d3dd"/><stop offset=".4" stop-color="#faf9fc"/><stop offset=".6" stop-color="#c7c3d0"/><stop offset=".8" stop-color="#f2eff7"/><stop offset="1" stop-color="#777281"/></linearGradient>
+<linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d7d3df"/></linearGradient></defs>
+<path fill="url(#body)" stroke="#fff8" d="M58 3C86 3 104 15 107 45C109 72 103 88 107 112C115 150 101 189 60 189C27 189 10 171 10 143C10 122 19 110 16 89C12 66 11 49 14 36C19 13 34 3 58 3Z"/>
+<path class="part" id="LEFT" fill="url(#top)" stroke="#9c97a6" d="M56 6C33 6 21 15 17 37C14 51 15 64 17 77Q35 71 56 74Z"/>
+<path class="part" id="RIGHT" fill="url(#top)" stroke="#9c97a6" d="M60 6C85 6 101 18 104 45C105 58 104 68 103 77Q82 71 60 74Z"/>
+<rect class="part" id="MIDDLE" x="50" y="22" width="16" height="33" rx="7" fill="#4a4554" stroke="#25222c"/>
+<path stroke="#aaa4b5" stroke-width="2" d="M52 29h12M52 35h12M52 41h12M52 47h12"/>
+<rect class="part" id="X2" x="8" y="80" width="11" height="26" rx="5" fill="#b9b4c3" stroke="#66606f"/>
+<rect class="part" id="X1" x="8" y="110" width="11" height="26" rx="5" fill="#b9b4c3" stroke="#66606f"/>
+<ellipse class="glow" cx="60" cy="130" rx="9" ry="13" opacity=".85" style="filter:blur(2px)"/>
+<path class="glow" fill="none" style="fill:none" stroke-width="3" stroke-linecap="round" d="M27 170Q60 188 94 170"/>
+</svg></div>
+<div class="status">KEYSTAGE · LIVE KEYBOARD &amp; MOUSE</div>
+</div></div>
+{% if not overlay %}<div class="panel" style="margin-top:12px">OBS-Browserquelle: <b>http://127.0.0.1:8765/overlay</b> (Breite 1600, Höhe 500)</div>{% endif %}
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const U=62;
+// [Beschriftung, Breite, interner Name]
+const rows=[
+[['ESC',1],...[...'1234567890-='].map(c=>[c,1]),['⌫ BACK',2,'BACK']],
+[['TAB',1.5],...[...'QWERTYUIOP[]'].map(c=>[c,1]),['\\',1.5]],
+[['CAPS',1.75],...[..."ASDFGHJKL;'"].map(c=>[c,1]),['ENTER',2.25]],
+[['SHIFT',2.25,'LSHIFT'],...[...'ZXCVBNM,./'].map(c=>[c,1]),['SHIFT',1.25,'RSHIFT'],['↑',.75,'UP'],['DEL',.75]],
+[['CTRL',1.5,'LCTRL'],['WIN',1.5],['ALT',1.5,'LALT'],['',6,'SPACE'],['ALT',.75,'RALT'],['FN',.75],['CTRL',.75,'RCTRL'],['←',.75,'LEFT'],['↓',.75,'DOWN'],['→',.75,'RIGHT']]
+];
+const keyEls={};
+rows.forEach((row,r)=>{let x=0;row.forEach(([label,w,name])=>{const k=document.createElement('div');k.className='key'+(label.length>1?' small':'');k.textContent=label;k.dataset.key=name||label;k.style.cssText=`left:${x*U+3}px;top:${r*U}px;width:${w*U-6}px`;x+=w;$('keys').appendChild(k);keyEls[name||label]=k})});
+
+function resize(){const b=$('fitBox');$('stage').style.transform=`scale(${Math.min(b.clientWidth/1600,b.clientHeight/500)})`}
+new ResizeObserver(resize).observe($('fitBox'));resize();
+
+const isOverlay=document.documentElement.classList.contains('overlay');
+const colors={soft:'#bd83ef',purple:'#a34dff',ice:'#4fd8ff',off:'transparent'};
+const fields=['rgb','mat','fit','dim','sens','move'];
+let last='',target={x:0,y:0},now={x:0,y:0},moving=true;
+function applyConfig(c){
+  const text=JSON.stringify(c);if(text===last)return;last=text;
+  $('stage').style.setProperty('--rgb',colors[c.rgb]);
+  $('deskmat').style.background=c.mat;
+  const img=$('padImage');
+  if(c.pad){img.src='/pad/'+c.pad;img.style.display='block';img.style.objectFit=c.fit;img.style.opacity=c.dim/100}else{img.removeAttribute('src');img.style.display='none'}
+  moving=c.move;
+  if(!isOverlay)fields.forEach(f=>{const e=$(f);if(document.activeElement===e)return;if(e.type==='checkbox')e.checked=c[f];else e.value=c[f]});
+}
+function show(s){
+  if(s.config)applyConfig(s.config);
+  const down=new Set(s.keys);for(const n in keyEls)keyEls[n].classList.toggle('active',down.has(n));
+  for(const n of ['LEFT','RIGHT','MIDDLE','X1','X2'])$(n).classList.toggle('down',s.buttons.includes(n)||(n==='MIDDLE'&&s.wheel));
+  target={x:s.x,y:s.y};
+}
+async function poll(){
+  try{const r=await fetch('/api/state',{cache:'no-store'});if(r.ok)show(await r.json())}
+  catch(e){show({keys:[],buttons:[],x:0,y:0})}
+  setTimeout(poll,25);
+}
+let t0=performance.now();
+function frame(t){
+  const a=1-Math.exp(-Math.max(0,t-t0)/55);t0=t;
+  now.x+=((moving?target.x:0)-now.x)*a;now.y+=((moving?target.y:0)-now.y)*a;
+  $('mouse').style.transform=`translate(${(now.x*140).toFixed(2)}px,${(now.y*100).toFixed(2)}px)`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+if(!isOverlay){
+  const say=t=>$('msg').textContent=t;
+  async function send(url,opt){try{const r=await fetch(url,opt);const d=await r.json();say(d.ok?'Gespeichert. OBS übernimmt es sofort.':d.error)}catch(e){say('Speichern fehlgeschlagen. Läuft KeyStage noch?')}}
+  fields.forEach(f=>$(f).addEventListener('input',e=>{const el=e.target;const v=el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value;send('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({[f]:v})})}));
+  $('padFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;if(file.size>10*1024*1024){say('Das Bild ist größer als 10 MB.');return}const d=new FormData();d.append('image',file);send('/api/upload-pad',{method:'POST',body:d});e.target.value=''});
+  $('remove').addEventListener('click',()=>send('/api/remove-pad',{method:'POST'}));
+}
+</script><script src="/static/extras.js"></script><script src="/static/plus.js"></script></body></html>
